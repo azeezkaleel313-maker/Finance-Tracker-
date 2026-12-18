@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RupeeWise — Simple Personal Finance Tracker</title>
+  <style>
+    /* =========================================
+       DESIGN TOKENS & RESET (Zero Dependencies)
+       ========================================= */
+    :root {
+      --bg: #F6F7F5;
+      --surface: #FFFFFF;
+      --surface-muted: #F0F2EE;
+      --text: #1A2421;
+      --text-muted: #5C6B66;
+      --border: #E2E6E1;
+      --primary: #1E6F5C;
+      --primary-light: #E7F3EF;
+      --primary-dark: #155244;
+      --amber: #D97706;
+      --amber-light: #FEF3C7;
+      --orange: #EA580C;
+      --orange-light: #FFEDD5;
+      --danger: #DC2626;
+      --danger-light: #FEE2E2;
+      --gray-badge: #64748B;
+      --gray-light: #F1F5F9;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(26, 36, 33, 0.05);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* =========================================
+       APP SHELL & RESPONSIVE LAYOUT
+       ========================================= */
+    .app-container {
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 0 14px 90px; /* space for mobile bottom nav */
+      flex: 1;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 12px 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .header-inner {
+      max-width: 580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .month-select {
+      flex: 1;
+      min-width: 145px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .month-select:focus {
+      border-color: var(--primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 6px 8px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--danger);
+      background: var(--danger-light);
+    }
+
+    .btn-danger-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 7px;
+      border: 1px solid #FECACA;
+      background: #FEF2F2;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-danger-sm:hover {
+      background: var(--danger-light);
+    }
+
+    /* Desktop Top Tabs (hidden on narrow mobile) */
+    .top-tabs {
+      display: none;
+      gap: 4px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 11px;
+      margin-top: 2px;
+    }
+
+    .top-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .top-tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Mobile Bottom Tab Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 2px;
+      cursor: pointer;
+      border-radius: 8px;
+      font-family: inherit;
+    }
+
+    .nav-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    @media (min-width: 640px) {
+      .top-tabs {
+        display: flex;
+      }
+      .bottom-nav {
+        display: none;
+      }
+      .app-container {
+        padding-bottom: 36px;
+      }
+    }
+
+    /* =========================================
+       CARDS, PANELS & UTILITIES
+       ========================================= */
+    .tab-panel {
+      display: none;
+      padding-top: 16px;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .kpi-value.income { color: var(--primary); }
+    .kpi-value.expense { color: var(--danger); }
+    .kpi-value.saved-pos { color: var(--primary); }
+    .kpi-value.saved-neg { color: var(--danger); }
+
+    .kpi-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Insight Banner */
+    .insight-banner {
+      background: var(--primary-light);
+      border: 1px solid #C5E2D9;
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .insight-icon {
+      font-size: 18px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .insight-text {
+      font-size: 13.5px;
+      color: #134438;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    .transfer-note {
+      background: var(--gray-light);
+      border: 1px solid #E2E8F0;
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      font-size: 12.5px;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar .input {
+      flex: 2;
+      min-width: 160px;
+      background: var(--surface);
+    }
+
+    .filter-bar .select {
+      flex: 1;
+      min-width: 130px;
+      background: var(--surface);
+    }
+
+    .suggest-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    /* Transactions List */
+    .date-group {
+      margin-bottom: 16px;
+    }
+
+    .date-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 2px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tx-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tx-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tx-desc {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+    }
+
+    .badge-healthy { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-close { background: var(--amber-light); color: #92400E; }
+    .badge-limit { background: var(--orange-light); color: #9A3412; }
+    .badge-over { background: var(--danger-light); color: #991B1B; }
+    .badge-transfer { background: var(--gray-light); color: var(--gray-badge); }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tx-amount {
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .tx-amount.income { color: var(--primary); }
+    .tx-amount.expense { color: var(--text); }
+    .tx-amount.transfer { color: var(--gray-badge); }
+
+    /* Budgets */
+    .budget-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .budget-item:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .budget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+
+    .budget-cat {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .budget-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .budget-input {
+      width: 90px;
+      padding: 4px 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+      font-family: inherit;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .budget-bottom {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Charts */
+    .svg-chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .insight-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .insight-list-item {
+      background: var(--bg);
+      border-left: 3.5px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    /* Ask AI Summary */
+    .summary-box {
+      width: 100%;
+      min-height: 280px;
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      resize: vertical;
+      outline: none;
+    }
+
+    /* Toast / Modal */
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1A2421;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (min-width: 640px) {
+      .toast {
+        bottom: 24px;
+      }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 36, 33, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 14px 12px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STICKY HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">₹</div>
+          <div>
+            <div class="brand-title">RupeeWise</div>
+            <div class="brand-sub">Simple Personal Finance Tracker</div>
+          </div>
+        </div>
+        <button id="btnResetSample" class="btn btn-ghost" title="Reset data back to the built-in CSV sample">
+          Reset Sample
+        </button>
+      </div>
+
+      <div class="header-controls">
+        <select id="monthSelector" class="month-select" aria-label="Select Month"></select>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none" />
+        <button id="btnUploadCsv" class="btn btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload CSV
+        </button>
+      </div>
+
+      <!-- Desktop Top Tabs -->
+      <nav class="top-tabs" aria-label="Main navigation">
+        <button class="top-tab-btn active" data-tab="home">Home</button>
+        <button class="top-tab-btn" data-tab="transactions">Transactions</button>
+        <button class="top-tab-btn" data-tab="budgets">Budgets</button>
+        <button class="top-tab-btn" data-tab="insights">Insights</button>
+        <button class="top-tab-btn" data-tab="askai">Ask AI</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="app-container">
+
+    <!-- 1. HOME TAB -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Income</div>
+          <div id="kpiIncome" class="kpi-value income">₹0</div>
+          <div class="kpi-note">Excludes transfers</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Spent</div>
+          <div id="kpiSpent" class="kpi-value expense">₹0</div>
+          <div class="kpi-note">Excludes transfers</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Saved</div>
+          <div id="kpiSaved" class="kpi-value">₹0</div>
+          <div class="kpi-note">Income − Expenses</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Savings Rate</div>
+          <div id="kpiRate" class="kpi-value">0.0%</div>
+          <div class="kpi-note">(Saved ÷ Income) × 100</div>
+        </div>
+      </div>
+
+      <div class="insight-banner">
+        <div class="insight-icon">💡</div>
+        <div id="homeInsightText" class="insight-text">Loading insight...</div>
+      </div>
+
+      <div id="homeTransferNote" class="transfer-note" style="display:none;">
+        <span id="homeTransferText"></span>
+        <span class="badge badge-transfer">Not counted</span>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Top Spending Categories</span>
+          <span id="homeTopCount" class="card-subtitle"></span>
+        </div>
+        <div id="homeTopCategories"></div>
+      </div>
+    </section>
+
+    <!-- 2. TRANSACTIONS TAB -->
+    <section id="tab-transactions" class="tab-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+        <h2 style="font-size:16px; font-weight:700;">Transactions</h2>
+        <button id="btnToggleAddForm" class="btn btn-primary">+ Add Transaction</button>
+      </div>
+
+      <!-- Collapsible Add Form -->
+      <div id="addTxCard" class="card" style="display:none;">
+        <div class="card-title">
+          <span>New Transaction</span>
+          <button id="btnCloseAddForm" class="btn btn-ghost">Close</button>
+        </div>
+        <form id="addTxForm" class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="txDate">Date</label>
+            <input type="date" id="txDate" class="input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="txAmount">Amount (₹)</label>
+            <input type="number" id="txAmount" class="input" min="1" step="0.01" placeholder="e.g. 250" required />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="txDesc">Description</label>
+            <input type="text" id="txDesc" class="input" placeholder="e.g. Swiggy, Uber, Supermarket, Netflix, Amazon" required />
+            <div id="autoSuggestHint" style="display:none;"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="txCategory">Category</label>
+            <input type="text" id="txCategory" class="input" list="categoryOptions" placeholder="e.g. Food & Dining" required />
+            <datalist id="categoryOptions"></datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="txType">Type</label>
+            <select id="txType" class="select">
+              <option value="Expense">Expense</option>
+              <option value="Income">Income</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="txPayment">Payment Method</label>
+            <select id="txPayment" class="select">
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Bank transfer">Bank transfer</option>
+              <option value="Cash">Cash</option>
+              <option value="Auto-debit">Auto-debit</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Save Transaction</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Search & Filter -->
+      <div class="filter-bar">
+        <input type="text" id="txSearch" class="input" placeholder="Search description, category, method..." />
+        <select id="txCategoryFilter" class="select">
+          <option value="ALL">All Categories</option>
+        </select>
+      </div>
+
+      <div id="txCountLabel" style="font-size:12px; color:var(--text-muted); margin-bottom:10px; font-weight:600;"></div>
+      <div id="txListContainer"></div>
+    </section>
+
+    <!-- 3. BUDGETS TAB -->
+    <section id="tab-budgets" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Monthly Budgets</span>
+          <span class="card-subtitle">Edit amounts inline</span>
+        </div>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
+          Status guide: <span class="badge badge-healthy">&lt;70% Healthy</span>
+          <span class="badge badge-close">70–90% Getting close</span>
+          <span class="badge badge-limit">90–100% Almost at limit</span>
+          <span class="badge badge-over">&gt;100% Over budget</span>
+        </p>
+        <div id="budgetsContainer"></div>
+      </div>
+    </section>
+
+    <!-- 4. INSIGHTS TAB -->
+    <section id="tab-insights" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Spending by Category</span>
+          <span id="chartCatMonthLabel" class="card-subtitle"></span>
+        </div>
+        <div id="svgCategoryChart" class="svg-chart-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Income vs Spent by Month</span>
+          <span class="card-subtitle">All months</span>
+        </div>
+        <div style="display:flex; gap:14px; font-size:12px; margin-bottom:8px; color:var(--text-muted);">
+          <span><strong style="color:var(--primary);">■</strong> Income</span>
+          <span><strong style="color:var(--danger);">■</strong> Spent</span>
+        </div>
+        <div id="svgMonthlyChart" class="svg-chart-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Key Insights</span>
+          <span class="card-subtitle">Calculated from your data</span>
+        </div>
+        <div id="insightsList" class="insight-list"></div>
+      </div>
+    </section>
+
+    <!-- 5. ASK AI TAB -->
+    <section id="tab-askai" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Monthly Summary for AI</span>
+          <button id="btnCopySummary" class="btn btn-primary">Copy</button>
+        </div>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
+          Copy this summary generated from your selected month's actual numbers and paste it into any AI chatbot for personalized ideas or budgeting help.
+        </p>
+        <textarea id="aiSummaryText" class="summary-box" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      For learning only. Not financial advice.
+    </footer>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <button class="nav-btn active" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="transactions">
+      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+      <span>Transactions</span>
+    </button>
+    <button class="nav-btn" data-tab="budgets">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+      <span>Budgets</span>
+    </button>
+    <button class="nav-btn" data-tab="insights">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Insights</span>
+    </button>
+    <button class="nav-btn" data-tab="askai">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Ask AI</span>
+    </button>
+  </nav>
+
+  <!-- CSV IMPORT MODE MODAL (No alert/confirm!) -->
+  <div id="csvModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="font-size:16px; font-weight:700; margin-bottom:6px;">Import CSV Transactions</h3>
+      <p id="csvModalDesc" style="font-size:13px; color:var(--text-muted); margin-bottom:14px;"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button id="btnCsvReplace" class="btn btn-primary">Replace existing data</button>
+        <button id="btnCsvMerge" class="btn">Merge (add to existing data)</button>
+        <button id="btnCsvCancel" class="btn btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. BUILT-IN SAMPLE CSV DATA
+         ========================================= */
+      const SAMPLE_CSV = `date,description,category,amount,type,payment_method
+2026-08-01,Salary - Infopark,Income,35000,Income,Bank transfer
+2026-08-01,Supermarket,Groceries,1058,Expense,UPI
+2026-08-01,Supermarket,Groceries,908,Expense,UPI
+2026-08-02,Uber,Transport,161,Expense,UPI
+2026-08-02,Swiggy,Food & Dining,178,Expense,UPI
+2026-08-02,Room rent,Housing,8000,Expense,UPI
+2026-08-03,Movie,Entertainment,235,Expense,UPI
+2026-08-04,Swiggy,Food & Dining,276,Expense,UPI
+2026-08-04,Cafe,Food & Dining,158,Expense,UPI
+2026-08-04,Zomato,Food & Dining,173,Expense,UPI
+2026-08-05,Amazon,Shopping,2201,Expense,UPI
+2026-08-05,Netflix,Subscriptions,199,Expense,Card
+2026-08-05,Jio recharge,Utilities,349,Expense,UPI
+2026-08-05,Swiggy,Food & Dining,193,Expense,UPI
+2026-08-06,Zomato,Food & Dining,420,Expense,UPI
+2026-08-06,Swiggy,Food & Dining,274,Expense,UPI
+2026-08-07,Transfer to savings,Transfer,5000,Transfer,Bank transfer
+2026-08-08,Books,Education,531,Expense,UPI
+2026-08-09,Supermarket,Groceries,495,Expense,UPI
+2026-08-09,Petrol,Transport,290,Expense,UPI
+2026-08-09,Cafe,Food & Dining,233,Expense,UPI
+2026-08-10,Swiggy,Food & Dining,446,Expense,UPI
+2026-08-10,Supermarket,Groceries,619,Expense,UPI
+2026-08-10,Bus pass,Transport,500,Expense,UPI
+2026-08-10,Two-wheeler EMI,EMI / Loans,3200,Expense,Auto-debit
+2026-08-11,Cafe,Food & Dining,212,Expense,UPI
+2026-08-11,Amazon,Shopping,2269,Expense,UPI
+2026-08-13,Movie,Entertainment,403,Expense,UPI
+2026-08-13,Cafe,Food & Dining,118,Expense,UPI
+2026-08-15,Books,Education,348,Expense,UPI
+2026-08-15,Supermarket,Groceries,557,Expense,UPI
+2026-08-16,Zomato,Food & Dining,288,Expense,UPI
+2026-08-18,Supermarket,Groceries,763,Expense,UPI
+2026-08-21,Petrol,Transport,340,Expense,UPI
+2026-08-22,Petrol,Transport,411,Expense,UPI
+2026-08-23,Supermarket,Groceries,1126,Expense,UPI
+2026-08-26,Supermarket,Groceries,809,Expense,UPI
+2026-08-26,Swiggy,Food & Dining,236,Expense,UPI
+2026-08-27,Supermarket,Groceries,806,Expense,UPI
+2026-08-28,Zomato,Food & Dining,205,Expense,UPI
+2026-08-29,Swiggy,Food & Dining,321,Expense,UPI
+2026-08-29,Supermarket,Groceries,389,Expense,UPI
+2026-08-30,Swiggy,Food & Dining,421,Expense,UPI
+2026-08-30,Zomato,Food & Dining,452,Expense,UPI
+2026-08-30,Petrol,Transport,285,Expense,UPI
+2026-08-31,Movie,Entertainment,301,Expense,UPI
+2026-09-01,Salary - Infopark,Income,35000,Income,Bank transfer
+2026-09-02,Uber,Transport,230,Expense,UPI
+2026-09-02,Pharmacy,Healthcare,437,Expense,UPI
+2026-09-02,Room rent,Housing,8000,Expense,UPI
+2026-09-03,Zomato,Food & Dining,183,Expense,UPI
+2026-09-05,Swiggy,Food & Dining,458,Expense,UPI
+2026-09-05,Jio recharge,Utilities,349,Expense,UPI
+2026-09-05,Netflix,Subscriptions,199,Expense,Card
+2026-09-05,Zomato,Food & Dining,231,Expense,UPI
+2026-09-07,Transfer to savings,Transfer,5000,Transfer,Bank transfer
+2026-09-07,Petrol,Transport,218,Expense,UPI
+2026-09-08,Zomato,Food & Dining,259,Expense,UPI
+2026-09-09,Amazon,Shopping,1814,Expense,UPI
+2026-09-10,Swiggy,Food & Dining,365,Expense,UPI
+2026-09-10,Two-wheeler EMI,EMI / Loans,3200,Expense,Auto-debit
+2026-09-11,Books,Education,608,Expense,UPI
+2026-09-12,Petrol,Transport,373,Expense,UPI
+2026-09-13,Cafe,Food & Dining,63,Expense,UPI
+2026-09-13,Movie,Entertainment,202,Expense,UPI
+2026-09-14,Swiggy,Food & Dining,302,Expense,UPI
+2026-09-16,Amazon,Shopping,418,Expense,UPI
+2026-09-17,Swiggy,Food & Dining,224,Expense,UPI
+2026-09-18,Zomato,Food & Dining,200,Expense,UPI
+2026-09-18,Cafe,Food & Dining,199,Expense,UPI
+2026-09-18,Cafe,Food & Dining,186,Expense,UPI
+2026-09-19,Swiggy,Food & Dining,395,Expense,UPI
+2026-09-19,Swiggy,Food & Dining,313,Expense,UPI
+2026-09-19,Supermarket,Groceries,938,Expense,UPI
+2026-09-20,Pharmacy,Healthcare,491,Expense,UPI
+2026-09-20,Uber,Transport,344,Expense,UPI
+2026-09-22,Petrol,Transport,283,Expense,UPI
+2026-09-22,Movie,Entertainment,205,Expense,UPI
+2026-09-22,Swiggy,Food & Dining,468,Expense,UPI
+2026-09-24,Movie,Entertainment,427,Expense,UPI
+2026-09-25,Amazon,Shopping,563,Expense,UPI
+2026-09-26,Cafe,Food & Dining,247,Expense,UPI
+2026-09-26,Uber,Transport,140,Expense,UPI
+2026-09-27,Supermarket,Groceries,875,Expense,UPI
+2026-09-28,Cafe,Food & Dining,80,Expense,UPI
+2026-09-28,Zomato,Food & Dining,284,Expense,UPI
+2026-09-29,Cafe,Food & Dining,79,Expense,UPI
+2026-09-29,Petrol,Transport,337,Expense,UPI
+2026-09-29,Supermarket,Groceries,989,Expense,UPI
+2026-09-29,Cafe,Food & Dining,183,Expense,UPI
+2026-09-30,Zomato,Food & Dining,288,Expense,UPI
+2026-09-30,Cafe,Food & Dining,180,Expense,UPI
+2026-10-01,Swiggy,Food & Dining,614,Expense,UPI
+2026-10-01,Salary - Infopark,Income,35000,Income,Bank transfer
+2026-10-02,Amazon,Shopping,1668,Expense,UPI
+2026-10-02,Supermarket,Groceries,417,Expense,UPI
+2026-10-02,Room rent,Housing,8000,Expense,UPI
+2026-10-05,Netflix,Subscriptions,199,Expense,Card
+2026-10-05,Pharmacy,Healthcare,180,Expense,UPI
+2026-10-05,Supermarket,Groceries,545,Expense,UPI
+2026-10-05,Jio recharge,Utilities,349,Expense,UPI
+2026-10-05,Zomato,Food & Dining,416,Expense,UPI
+2026-10-06,Amazon,Shopping,588,Expense,UPI
+2026-10-06,Petrol,Transport,425,Expense,UPI
+2026-10-06,Swiggy,Food & Dining,512,Expense,UPI
+2026-10-06,Petrol,Transport,580,Expense,UPI
+2026-10-06,Movie,Entertainment,303,Expense,UPI
+2026-10-07,Petrol,Transport,579,Expense,UPI
+2026-10-07,Amazon,Shopping,2399,Expense,UPI
+2026-10-07,Transfer to savings,Transfer,5000,Transfer,Bank transfer
+2026-10-08,Cafe,Food & Dining,139,Expense,UPI
+2026-10-08,Uber,Transport,174,Expense,UPI
+2026-10-10,Two-wheeler EMI,EMI / Loans,3200,Expense,Auto-debit
+2026-10-11,Uber,Transport,83,Expense,UPI
+2026-10-11,Uber,Transport,336,Expense,UPI
+2026-10-11,Uber,Transport,146,Expense,UPI
+2026-10-12,Cafe,Food & Dining,208,Expense,UPI
+2026-10-12,Supermarket,Groceries,1178,Expense,UPI
+2026-10-13,Supermarket,Groceries,484,Expense,UPI
+2026-10-13,Swiggy,Food & Dining,473,Expense,UPI
+2026-10-15,Petrol,Transport,525,Expense,UPI
+2026-10-16,Cafe,Food & Dining,223,Expense,UPI
+2026-10-17,Movie,Entertainment,227,Expense,UPI
+2026-10-17,Movie,Entertainment,375,Expense,UPI
+2026-10-20,Zomato,Food & Dining,224,Expense,UPI
+2026-10-21,Petrol,Transport,438,Expense,UPI
+2026-10-21,Zomato,Food & Dining,418,Expense,UPI
+2026-10-21,Petrol,Transport,263,Expense,UPI
+2026-10-22,Supermarket,Groceries,880,Expense,UPI
+2026-10-24,Zomato,Food & Dining,473,Expense,UPI
+2026-10-26,Supermarket,Groceries,475,Expense,UPI
+2026-10-26,Cafe,Food & Dining,228,Expense,UPI
+2026-10-26,Amazon,Shopping,476,Expense,UPI
+2026-10-27,Zomato,Food & Dining,633,Expense,UPI
+2026-10-29,Cafe,Food & Dining,194,Expense,UPI
+2026-10-29,Zomato,Food & Dining,207,Expense,UPI
+2026-10-29,Swiggy,Food & Dining,513,Expense,UPI
+2026-10-30,Swiggy,Food & Dining,441,Expense,UPI
+2026-11-01,Bake story,Food & Dining,120,Expense,UPI
+2026-11-03,Greens,Groceries,630,Expense,UPI
+2026-11-18,Design Studio,Customised,1500,Expense,Bank transfer
+2026-11-20,staymax,Rent,9000,Expense,UPI
+2026-11-22,Vi App,Recharge,299,Expense,UPI
+2026-11-23,Swiggy,Food & Dining,300,Expense,UPI
+2026-11-24,vehicle,Transport,400,expense,cash
+2026-11-25,Jumbo books,Books,250,expense,UPI
+2026-11-26,sathya electronic,Kettle,800,expense,UPI
+2026-11-27,Supermarket,Groceries,500,expense,UPI`;
+
+      const DEFAULT_BUDGETS = {
+        'Housing': 8500,
+        'Food & Dining': 5000,
+        'Groceries': 4000,
+        'Transport': 3500,
+        'EMI / Loans': 3500,
+        'Shopping': 3000,
+        'Entertainment': 1000,
+        'Utilities': 500,
+        'Subscriptions': 300,
+        'Healthcare': 800,
+        'Education': 800
+      };
+
+      const STORAGE_KEYS = {
+        TX: 'rupeewise_transactions_v1',
+        BUDGETS: 'rupeewise_budgets_v1',
+        MONTH: 'rupeewise_selected_month_v1'
+      };
+
+      /* =========================================
+         2. STATE
+         ========================================= */
+      let transactions = [];
+      let budgets = {};
+      let selectedMonth = '2026-10';
+      let pendingCsvRows = null;
+
+      /* =========================================
+         3. UTILITIES & FORMATTING
+         ========================================= */
+      function formatINR(num) {
+        const val = Math.round(Number(num) || 0);
+        const sign = val < 0 ? '-' : '';
+        return sign + '₹' + Math.abs(val).toLocaleString('en-IN');
+      }
+
+      function normalizeType(typeStr) {
+        const t = String(typeStr || '').trim().toLowerCase();
+        if (t === 'income') return 'Income';
+        if (t === 'transfer') return 'Transfer';
+        return 'Expense';
+      }
+
+      function generateId() {
+        return 'tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function monthLabel(ym) {
+        if (!ym || ym.length < 7) return ym;
+        const [y, m] = ym.split('-');
+        const names = ['January', 'February', 'March', 'April', 'May', 'June',
+          'July', 'August', 'September', 'October', 'November', 'December'];
+        const idx = parseInt(m, 10) - 1;
+        return (names[idx] || m) + ' ' + y;
+      }
+
+      function formatDisplayDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', weekday: 'short' });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      /* =========================================
+         4. CSV PARSER (Handles quotes & empty lines)
+         ========================================= */
+      function parseCSVLine(line) {
+        const result = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      }
+
+      function parseCSV(csvText) {
+        const lines = String(csvText || '').replace(/\r/g, '').split('\n').filter(l => l.trim().length > 0);
+        if (lines.length < 2) return [];
+        const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase().trim());
+
+        const idxDate = headers.indexOf('date');
+        const idxDesc = headers.indexOf('description');
+        const idxCat = headers.indexOf('category');
+        const idxAmt = headers.indexOf('amount');
+        const idxType = headers.indexOf('type');
+        const idxMethod = headers.indexOf('payment_method') >= 0
+          ? headers.indexOf('payment_method')
+          : headers.indexOf('payment method');
+
+        if (idxDate === -1 || idxAmt === -1) {
+          throw new Error('CSV must include at least "date" and "amount" columns.');
+        }
+
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCSVLine(lines[i]);
+          const date = (cols[idxDate] || '').trim();
+          const amount = parseFloat(String(cols[idxAmt] || '0').replace(/[^0-9.-]/g, ''));
+          if (!date || isNaN(amount)) continue;
+
+          rows.push({
+            id: generateId(),
+            date,
+            description: (cols[idxDesc] || 'Untitled').trim(),
+            category: (cols[idxCat] || 'Other').trim(),
+            amount: Math.abs(amount),
+            type: normalizeType(cols[idxType]),
+            payment_method: (idxMethod >= 0 && cols[idxMethod]) ? cols[idxMethod].trim() : 'UPI'
+          });
+        }
+        return rows;
+      }
+
+      /* =========================================
+         5. STORAGE PERSISTENCE
+         ========================================= */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.TX, JSON.stringify(transactions));
+          localStorage.setItem(STORAGE_KEYS.BUDGETS, JSON.stringify(budgets));
+          localStorage.setItem(STORAGE_KEYS.MONTH, selectedMonth);
+        } catch (e) {
+          console.warn('localStorage save failed', e);
+        }
+      }
+
+      function loadState() {
+        try {
+          const savedTx = localStorage.getItem(STORAGE_KEYS.TX);
+          transactions = savedTx ? JSON.parse(savedTx) : parseCSV(SAMPLE_CSV);
+          if (!Array.isArray(transactions) || transactions.length === 0) {
+            transactions = parseCSV(SAMPLE_CSV);
+          }
+
+          const savedBudgets = localStorage.getItem(STORAGE_KEYS.BUDGETS);
+          budgets = savedBudgets ? JSON.parse(savedBudgets) : { ...DEFAULT_BUDGETS };
+
+          const savedMonth = localStorage.getItem(STORAGE_KEYS.MONTH);
+          if (savedMonth) selectedMonth = savedMonth;
+        } catch (e) {
+          transactions = parseCSV(SAMPLE_CSV);
+          budgets = { ...DEFAULT_BUDGETS };
+        }
+      }
+
+      /* =========================================
+         6. CALCULATIONS (100% Dynamic)
+         ========================================= */
+      function getAvailableMonths() {
+        const set = new Set();
+        transactions.forEach(t => {
+          if (t.date && t.date.length >= 7) set.add(t.date.slice(0, 7));
+        });
+        return Array.from(set).sort();
+      }
+
+      function getMonthTransactions(ym) {
+        return transactions.filter(t => t.date && t.date.slice(0, 7) === ym);
+      }
+
+      function calcMonthMetrics(ym) {
+        const list = getMonthTransactions(ym);
+        let income = 0;
+        let spent = 0;
+        let transfers = 0;
+        const byCategory = {};
+
+        list.forEach(t => {
+          const type = normalizeType(t.type);
+          const amt = Number(t.amount) || 0;
+          if (type === 'Income') {
+            income += amt;
+          } else if (type === 'Expense') {
+            spent += amt;
+            byCategory[t.category] = (byCategory[t.category] || 0) + amt;
+          } else {
+            transfers += amt;
+          }
+        });
+
+        const saved = income - spent;
+        const savingsRate = income > 0 ? (saved / income) * 100 : 0;
+
+        const sortedCategories = Object.entries(byCategory)
+          .map(([category, amount]) => ({ category, amount }))
+          .sort((a, b) => b.amount - a.amount);
+
+        return { list, income, spent, saved, savingsRate, transfers, byCategory, sortedCategories };
+      }
+
+      function getAllExpenseCategories(ym) {
+        const set = new Set(Object.keys(budgets));
+        getMonthTransactions(ym).forEach(t => {
+          if (normalizeType(t.type) === 'Expense') set.add(t.category);
+        });
+        return Array.from(set).sort();
+      }
+
+      function getBudgetStatus(pct) {
+        if (pct > 100) return { label: 'Over budget', cls: 'badge-over', color: '#DC2626' };
+        if (pct >= 90) return { label: 'Almost at limit', cls: 'badge-limit', color: '#EA580C' };
+        if (pct >= 70) return { label: 'Getting close', cls: 'badge-close', color: '#D97706' };
+        return { label: 'Healthy', cls: 'badge-healthy', color: '#1E6F5C' };
+      }
+
+      /* Auto-suggest category from description */
+      function suggestCategory(desc) {
+        const d = String(desc || '').toLowerCase();
+        if (!d) return null;
+        if (/(swiggy|zomato|cafe)/.test(d)) return 'Food & Dining';
+        if (/(uber|petrol|bus)/.test(d)) return 'Transport';
+        if (/supermarket/.test(d)) return 'Groceries';
+        if (/netflix/.test(d)) return 'Subscriptions';
+        if (/amazon/.test(d)) return 'Shopping';
+        return null;
+      }
+
+      /* =========================================
+         7. RENDER FUNCTIONS
+         ========================================= */
+      function renderMonthSelector() {
+        const sel = document.getElementById('monthSelector');
+        const months = getAvailableMonths();
+        if (months.length === 0) {
+          sel.innerHTML = '<option value="">No data</option>';
+          return;
+        }
+        if (!months.includes(selectedMonth)) {
+          selectedMonth = months.includes('2026-10') ? '2026-10' : months[months.length - 1];
+        }
+        sel.innerHTML = months
+          .map(ym => `<option value="${ym}" ${ym === selectedMonth ? 'selected' : ''}>${monthLabel(ym)}</option>`)
+          .join('');
+      }
+
+      function renderHome() {
+        const m = calcMonthMetrics(selectedMonth);
+        document.getElementById('kpiIncome').textContent = formatINR(m.income);
+        document.getElementById('kpiSpent').textContent = formatINR(m.spent);
+
+        const savedEl = document.getElementById('kpiSaved');
+        savedEl.textContent = formatINR(m.saved);
+        savedEl.className = 'kpi-value ' + (m.saved >= 0 ? 'saved-pos' : 'saved-neg');
+
+        const rateEl = document.getElementById('kpiRate');
+        rateEl.textContent = m.income > 0 ? m.savingsRate.toFixed(1) + '%' : '0.0%';
+        rateEl.className = 'kpi-value ' + (m.savingsRate >= 0 ? 'saved-pos' : 'saved-neg');
+
+        // Dynamic single insight sentence
+        const insightEl = document.getElementById('homeInsightText');
+        if (m.income === 0 && m.spent === 0) {
+          insightEl.textContent = `No income or expense entries recorded for ${monthLabel(selectedMonth)} yet.`;
+        } else if (m.income === 0 && m.spent > 0) {
+          insightEl.textContent = `You spent ${formatINR(m.spent)} in ${monthLabel(selectedMonth)} with no income recorded for this month yet.`;
+        } else if (m.sortedCategories.length > 0) {
+          const top = m.sortedCategories[0];
+          const share = ((top.amount / m.spent) * 100).toFixed(1);
+          const rateText = m.savingsRate >= 20
+            ? `Strong savings rate of ${m.savingsRate.toFixed(1)}%`
+            : m.savingsRate >= 10
+              ? `Steady savings rate of ${m.savingsRate.toFixed(1)}%`
+              : m.savingsRate >= 0
+                ? `Tight savings rate of ${m.savingsRate.toFixed(1)}%`
+                : `You overspent by ${formatINR(Math.abs(m.saved))}`;
+          insightEl.textContent = `${rateText} in ${monthLabel(selectedMonth)}. Your biggest expense was ${top.category} at ${formatINR(top.amount)} (${share}% of spending).`;
+        } else {
+          insightEl.textContent = `Great start! You saved ${formatINR(m.saved)} in ${monthLabel(selectedMonth)} with zero expenses recorded.`;
+        }
+
+        // Transfer exclusion note
+        const transferNote = document.getElementById('homeTransferNote');
+        if (m.transfers > 0) {
+          transferNote.style.display = 'flex';
+          document.getElementById('homeTransferText').textContent =
+            `Transfers excluded: ${formatINR(m.transfers)} (not counted as income or expense)`;
+        } else {
+          transferNote.style.display = 'none';
+        }
+
+        // Top categories mini list
+        const topWrap = document.getElementById('homeTopCategories');
+        const topCount = document.getElementById('homeTopCount');
+        if (m.sortedCategories.length === 0) {
+          topCount.textContent = '';
+          topWrap.innerHTML = '<div class="empty-state">No expenses in this month.</div>';
+          return;
+        }
+        const top5 = m.sortedCategories.slice(0, 5);
+        topCount.textContent = `Top ${top5.length} of ${m.sortedCategories.length}`;
+        topWrap.innerHTML = top5.map(item => {
+          const pct = m.spent > 0 ? (item.amount / m.spent) * 100 : 0;
+          return `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:4px;">
+                <span style="font-weight:600;">${escapeHtml(item.category)}</span>
+                <span style="font-weight:700;">${formatINR(item.amount)} <span style="color:var(--text-muted); font-weight:500; font-size:12px;">(${pct.toFixed(0)}%)</span></span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div class="progress-fill" style="width:${Math.min(pct, 100)}%; background:var(--primary);"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderTransactions() {
+        const list = getMonthTransactions(selectedMonth);
+        const search = document.getElementById('txSearch').value.trim().toLowerCase();
+        const catFilter = document.getElementById('txCategoryFilter').value;
+
+        // Update category dropdown & datalist
+        const allCats = Array.from(new Set(list.map(t => t.category).concat(Object.keys(budgets)))).sort();
+        const filterEl = document.getElementById('txCategoryFilter');
+        const currentFilter = filterEl.value;
+        filterEl.innerHTML = '<option value="ALL">All Categories</option>' +
+          allCats.map(c => `<option value="${escapeHtml(c)}" ${c === currentFilter ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+
+        document.getElementById('categoryOptions').innerHTML =
+          allCats.map(c => `<option value="${escapeHtml(c)}">`).join('');
+
+        const filtered = list.filter(t => {
+          const matchesCat = catFilter === 'ALL' || t.category === catFilter;
+          const matchesSearch = !search ||
+            t.description.toLowerCase().includes(search) ||
+            t.category.toLowerCase().includes(search) ||
+            (t.payment_method || '').toLowerCase().includes(search);
+          return matchesCat && matchesSearch;
+        }).sort((a, b) => b.date.localeCompare(a.date));
+
+        document.getElementById('txCountLabel').textContent =
+          `${filtered.length} transaction${filtered.length === 1 ? '' : 's'} in ${monthLabel(selectedMonth)}`;
+
+        const container = document.getElementById('txListContainer');
+        if (filtered.length === 0) {
+          container.innerHTML = '<div class="card empty-state">No matching transactions found.</div>';
+          return;
+        }
+
+        // Group by date
+        const grouped = {};
+        filtered.forEach(t => {
+          if (!grouped[t.date]) grouped[t.date] = [];
+          grouped[t.date].push(t);
+        });
+
+        const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+        container.innerHTML = dates.map(date => {
+          const rows = grouped[date];
+          const dayExpense = rows
+            .filter(r => normalizeType(r.type) === 'Expense')
+            .reduce((s, r) => s + Number(r.amount), 0);
+
+          return `
+            <div class="date-group">
+              <div class="date-header">
+                <span>${formatDisplayDate(date)}</span>
+                <span>${dayExpense > 0 ? '-' + formatINR(dayExpense) : ''}</span>
+              </div>
+              ${rows.map(r => {
+                const type = normalizeType(r.type);
+                const amtClass = type === 'Income' ? 'income' : type === 'Transfer' ? 'transfer' : 'expense';
+                const prefix = type === 'Income' ? '+' : type === 'Expense' ? '-' : '';
+                return `
+                  <div class="tx-row">
+                    <div class="tx-left">
+                      <div class="tx-desc">${escapeHtml(r.description)}</div>
+                      <div class="tx-meta">
+                        <span class="badge ${type === 'Transfer' ? 'badge-transfer' : ''}">${escapeHtml(r.category)}</span>
+                        <span style="font-size:11px; color:var(--text-muted);">${escapeHtml(r.payment_method || '')}</span>
+                      </div>
+                    </div>
+                    <div class="tx-right">
+                      <div class="tx-amount ${amtClass}">${prefix}${formatINR(r.amount)}</div>
+                      <button class="btn-danger-sm" data-delete-id="${r.id}" title="Delete transaction">Delete</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }).join('');
+
+        // Attach delete listeners
+        container.querySelectorAll('[data-delete-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-id');
+            transactions = transactions.filter(t => t.id !== id);
+            saveState();
+            renderAll();
+            showToast('Transaction deleted');
+          });
+        });
+      }
+
+      function renderBudgets() {
+        const m = calcMonthMetrics(selectedMonth);
+        const categories = getAllExpenseCategories(selectedMonth);
+        const container = document.getElementById('budgetsContainer');
+
+        if (categories.length === 0) {
+          container.innerHTML = '<div class="empty-state">No expense categories yet.</div>';
+          return;
+        }
+
+        container.innerHTML = categories.map(cat => {
+          const spent = m.byCategory[cat] || 0;
+          const limit = Number(budgets[cat]) || 0;
+          const pct = limit > 0 ? (spent / limit) * 100 : (spent > 0 ? 101 : 0);
+          const status = getBudgetStatus(pct);
+          const barWidth = Math.min(pct, 100);
+          const remaining = limit - spent;
+
+          return `
+            <div class="budget-item">
+              <div class="budget-top">
+                <div class="budget-cat">
+                  <span>${escapeHtml(cat)}</span>
+                  <span class="badge ${status.cls}">${status.label}</span>
+                </div>
+                <div class="budget-input-wrap">
+                  <label>Budget ₹</label>
+                  <input type="number" class="budget-input" min="0" step="100" data-budget-cat="${escapeHtml(cat)}" value="${limit}" />
+                </div>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${barWidth}%; background:${status.color};"></div>
+              </div>
+              <div class="budget-bottom">
+                <span>Spent: <strong>${formatINR(spent)}</strong> ${limit > 0 ? `(${pct.toFixed(0)}%)` : ''}</span>
+                <span>${remaining >= 0 ? `${formatINR(remaining)} left` : `${formatINR(Math.abs(remaining))} over`}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-budget-cat]').forEach(input => {
+          input.addEventListener('change', () => {
+            const cat = input.getAttribute('data-budget-cat');
+            const val = Math.max(0, parseFloat(input.value) || 0);
+            budgets[cat] = val;
+            saveState();
+            renderBudgets();
+            renderAskAI();
+            showToast(`Updated ${cat} budget`);
+          });
+        });
+      }
+
+      function renderInsights() {
+        const m = calcMonthMetrics(selectedMonth);
+        document.getElementById('chartCatMonthLabel').textContent = monthLabel(selectedMonth);
+
+        // 1. Plain SVG Horizontal Bar Chart: Spending by Category
+        const catChart = document.getElementById('svgCategoryChart');
+        if (m.sortedCategories.length === 0) {
+          catChart.innerHTML = '<div class="empty-state">No expenses to chart for this month.</div>';
+        } else {
+          const maxVal = Math.max(...m.sortedCategories.map(c => c.amount), 1);
+          const rowH = 34;
+          const labelW = 115;
+          const valW = 75;
+          const barMaxW = 240;
+          const svgW = labelW + barMaxW + valW + 10;
+          const svgH = m.sortedCategories.length * rowH + 16;
+
+          const bars = m.sortedCategories.map((c, idx) => {
+            const y = idx * rowH + 8;
+            const bw = Math.max(4, (c.amount / maxVal) * barMaxW);
+            const name = c.category.length > 15 ? c.category.slice(0, 14) + '…' : c.category;
+            return `
+              <text x="${labelW - 8}" y="${y + 16}" text-anchor="end" font-size="12" fill="#1A2421" font-family="sans-serif" font-weight="600">${escapeHtml(name)}</text>
+              <rect x="${labelW}" y="${y + 3}" width="${barMaxW}" height="18" rx="5" fill="#F0F2EE" />
+              <rect x="${labelW}" y="${y + 3}" width="${bw}" height="18" rx="5" fill="#1E6F5C" />
+              <text x="${labelW + barMaxW + 8}" y="${y + 16}" font-size="12" fill="#5C6B66" font-family="sans-serif" font-weight="700">${formatINR(c.amount)}</text>
+            `;
+          }).join('');
+
+          catChart.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" width="100%" style="max-width:${svgW}px; display:block;">${bars}</svg>`;
+        }
+
+        // 2. Plain SVG Grouped Bar Chart: Income vs Spent by Month
+        const months = getAvailableMonths();
+        const monthlyChart = document.getElementById('svgMonthlyChart');
+        const monthStats = months.map(ym => {
+          const stats = calcMonthMetrics(ym);
+          return { ym, label: ym.slice(5) + '/' + ym.slice(2, 4), income: stats.income, spent: stats.spent };
+        });
+
+        if (monthStats.length === 0) {
+          monthlyChart.innerHTML = '<div class="empty-state">No monthly data available.</div>';
+        } else {
+          const maxAmt = Math.max(...monthStats.map(s => Math.max(s.income, s.spent)), 1000);
+          const svgW = Math.max(360, monthStats.length * 88 + 50);
+          const svgH = 200;
+          const chartBottom = 160;
+          const chartTop = 20;
+          const chartH = chartBottom - chartTop;
+
+          const groups = monthStats.map((s, idx) => {
+            const xBase = 40 + idx * 88;
+            const incH = (s.income / maxAmt) * chartH;
+            const expH = (s.spent / maxAmt) * chartH;
+            return `
+              <rect x="${xBase}" y="${chartBottom - incH}" width="24" height="${incH}" rx="4" fill="#1E6F5C" />
+              <rect x="${xBase + 28}" y="${chartBottom - expH}" width="24" height="${expH}" rx="4" fill="#DC2626" />
+              <text x="${xBase + 26}" y="${chartBottom + 16}" text-anchor="middle" font-size="11.5" fill="#1A2421" font-weight="600" font-family="sans-serif">${s.label}</text>
+              <text x="${xBase + 12}" y="${chartBottom - incH - 4}" text-anchor="middle" font-size="9.5" fill="#1E6F5C" font-weight="700" font-family="sans-serif">${s.income > 0 ? Math.round(s.income / 1000) + 'k' : ''}</text>
+              <text x="${xBase + 40}" y="${chartBottom - expH - 4}" text-anchor="middle" font-size="9.5" fill="#DC2626" font-weight="700" font-family="sans-serif">${s.spent > 0 ? Math.round(s.spent / 1000) + 'k' : ''}</text>
+            `;
+          }).join('');
+
+          monthlyChart.innerHTML = `
+            <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" style="max-width:${svgW}px; display:block;">
+              <line x1="25" y1="${chartBottom}" x2="${svgW - 15}" y2="${chartBottom}" stroke="#E2E6E1" stroke-width="1.5"/>
+              ${groups}
+            </svg>
+          `;
+        }
+
+        // 3. Three Dynamic Insight Sentences
+        const insights = [];
+        if (m.sortedCategories.length > 0 && m.spent > 0) {
+          const top = m.sortedCategories[0];
+          const share = ((top.amount / m.spent) * 100).toFixed(1);
+          insights.push(`Your highest expense category in ${monthLabel(selectedMonth)} is ${top.category} at ${formatINR(top.amount)}, which is ${share}% of total spending.`);
+        } else {
+          insights.push(`No expenses were recorded in ${monthLabel(selectedMonth)}.`);
+        }
+
+        // Compare against previous month if available
+        const curIdx = months.indexOf(selectedMonth);
+        if (curIdx > 0) {
+          const prevYm = months[curIdx - 1];
+          const prev = calcMonthMetrics(prevYm);
+          const diff = m.spent - prev.spent;
+          const direction = diff > 0 ? 'more' : 'less';
+          insights.push(`Compared to ${monthLabel(prevYm)} (${formatINR(prev.spent)}), you spent ${formatINR(Math.abs(diff))} ${direction} in ${monthLabel(selectedMonth)}.`);
+        } else {
+          const avgSpent = monthStats.reduce((s, x) => s + x.spent, 0) / Math.max(monthStats.length, 1);
+          insights.push(`Your average monthly spending across all ${monthStats.length} month(s) is ${formatINR(avgSpent)}.`);
+        }
+
+        if (m.income > 0) {
+          if (m.savingsRate >= 20) {
+            insights.push(`Your savings rate of ${m.savingsRate.toFixed(1)}% (${formatINR(m.saved)} saved) is above the common 20% benchmark for young earners.`);
+          } else if (m.savingsRate >= 0) {
+            const target = Math.round(m.income * 0.2);
+            const gap = target - m.saved;
+            insights.push(`Your savings rate is ${m.savingsRate.toFixed(1)}% (${formatINR(m.saved)} saved). Saving ${formatINR(gap)} more would reach a 20% savings rate (${formatINR(target)}).`);
+          } else {
+            insights.push(`Expenses exceeded income by ${formatINR(Math.abs(m.saved))} this month. Review flexible categories like Food & Dining or Shopping.`);
+          }
+        } else {
+          insights.push(`Add your monthly salary or income entry for ${monthLabel(selectedMonth)} to calculate your savings rate accurately.`);
+        }
+
+        document.getElementById('insightsList').innerHTML =
+          insights.map(txt => `<div class="insight-list-item">${escapeHtml(txt)}</div>`).join('');
+      }
+
+      function renderAskAI() {
+        const m = calcMonthMetrics(selectedMonth);
+        const topLines = m.sortedCategories
+          .slice(0, 8)
+          .map(c => {
+            const pct = m.spent > 0 ? ((c.amount / m.spent) * 100).toFixed(1) : '0.0';
+            return `- ${c.category}: ${formatINR(c.amount)} (${pct}%)`;
+          })
+          .join('\n') || '- No expenses recorded';
+
+        const budgetAlerts = getAllExpenseCategories(selectedMonth)
+          .map(cat => {
+            const spent = m.byCategory[cat] || 0;
+            const limit = Number(budgets[cat]) || 0;
+            if (limit <= 0) return null;
+            const pct = (spent / limit) * 100;
+            if (pct >= 70) {
+              return `- ${cat}: ${formatINR(spent)} / ${formatINR(limit)} (${pct.toFixed(0)}% — ${getBudgetStatus(pct).label})`;
+            }
+            return null;
+          })
+          .filter(Boolean)
+          .join('\n') || '- All budgeted categories are Healthy (<70%)';
+
+        const text = `Personal Finance Summary — ${monthLabel(selectedMonth)}
+------------------------------------
+Income: ${formatINR(m.income)}
+Spent: ${formatINR(m.spent)}
+Saved: ${formatINR(m.saved)}
+Savings Rate: ${m.income > 0 ? m.savingsRate.toFixed(1) + '%' : '0.0%'}
+Transfers excluded: ${formatINR(m.transfers)} (not counted as income/expense)
+
+Spending by Category:
+${topLines}
+
+Budget Watchlist (>=70% used):
+${budgetAlerts}
+
+Prompt for AI:
+I am a young working commerce student in India. Based on these numbers for ${monthLabel(selectedMonth)}, give me 3 practical, realistic tips to improve my savings rate next month without making my lifestyle miserable. Also highlight which 1–2 categories look easiest to trim.`;
+
+        document.getElementById('aiSummaryText').value = text;
+      }
+
+      function renderAll() {
+        renderMonthSelector();
+        renderHome();
+        renderTransactions();
+        renderBudgets();
+        renderInsights();
+        renderAskAI();
+      }
+
+      /* =========================================
+         8. TAB SWITCHING
+         ========================================= */
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+
+        const panel = document.getElementById('tab-' + tabName);
+        if (panel) panel.classList.add('active');
+        document.querySelectorAll(`[data-tab="${tabName}"]`).forEach(b => b.classList.add('active'));
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      /* =========================================
+         9. EVENT LISTENERS
+         ========================================= */
+      function bindEvents() {
+        // Tab navigation (top & bottom)
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Month selector
+        document.getElementById('monthSelector').addEventListener('change', (e) => {
+          selectedMonth = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        // Reset sample data
+        document.getElementById('btnResetSample').addEventListener('click', () => {
+          transactions = parseCSV(SAMPLE_CSV);
+          budgets = { ...DEFAULT_BUDGETS };
+          selectedMonth = '2026-10';
+          saveState();
+          renderAll();
+          showToast('Reset to built-in sample data');
+        });
+
+        // Upload CSV
+        const csvInput = document.getElementById('csvFileInput');
+        document.getElementById('btnUploadCsv').addEventListener('click', () => csvInput.click());
+
+        csvInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const rows = parseCSV(ev.target.result);
+              if (rows.length === 0) {
+                showToast('No valid rows found in CSV');
+                return;
+              }
+              pendingCsvRows = rows;
+              document.getElementById('csvModalDesc').textContent =
+                `Found ${rows.length} valid transactions in "${file.name}". Do you want to replace your current data or merge them?`;
+              document.getElementById('csvModal').classList.add('open');
+            } catch (err) {
+              showToast('CSV error: ' + err.message);
+            }
+          };
+          reader.onerror = () => showToast('Failed to read file');
+          reader.readAsText(file);
+          csvInput.value = '';
+        });
+
+        document.getElementById('btnCsvReplace').addEventListener('click', () => {
+          if (pendingCsvRows) {
+            transactions = pendingCsvRows;
+            pendingCsvRows = null;
+            const months = getAvailableMonths();
+            if (months.length) selectedMonth = months[months.length - 1];
+            saveState();
+            renderAll();
+            showToast('CSV replaced successfully');
+          }
+          document.getElementById('csvModal').classList.remove('open');
+        });
+
+        document.getElementById('btnCsvMerge').addEventListener('click', () => {
+          if (pendingCsvRows) {
+            transactions = transactions.concat(pendingCsvRows);
+            pendingCsvRows = null;
+            saveState();
+            renderAll();
+            showToast('CSV merged successfully');
+          }
+          document.getElementById('csvModal').classList.remove('open');
+        });
+
+        document.getElementById('btnCsvCancel').addEventListener('click', () => {
+          pendingCsvRows = null;
+          document.getElementById('csvModal').classList.remove('open');
+        });
+
+        // Add Transaction toggle
+        const addCard = document.getElementById('addTxCard');
+        document.getElementById('btnToggleAddForm').addEventListener('click', () => {
+          const isOpen = addCard.style.display === 'block';
+          addCard.style.display = isOpen ? 'none' : 'block';
+          if (!isOpen && !document.getElementById('txDate').value) {
+            document.getElementById('txDate').value = selectedMonth + '-01';
+          }
+        });
+        document.getElementById('btnCloseAddForm').addEventListener('click', () => {
+          addCard.style.display = 'none';
+        });
+
+        // Auto-suggest category while typing description
+        document.getElementById('txDesc').addEventListener('input', (e) => {
+          const suggested = suggestCategory(e.target.value);
+          const hint = document.getElementById('autoSuggestHint');
+          const catInput = document.getElementById('txCategory');
+          if (suggested) {
+            hint.style.display = 'block';
+            hint.innerHTML = `<span class="suggest-pill">Suggested: ${escapeHtml(suggested)}</span>`;
+            catInput.value = suggested;
+          } else {
+            hint.style.display = 'none';
+          }
+        });
+
+        // Submit new transaction
+        document.getElementById('addTxForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const date = document.getElementById('txDate').value;
+          const amount = parseFloat(document.getElementById('txAmount').value);
+          const description = document.getElementById('txDesc').value.trim();
+          const category = document.getElementById('txCategory').value.trim() || 'Other';
+          const type = normalizeType(document.getElementById('txType').value);
+          const payment_method = document.getElementById('txPayment').value;
+
+          if (!date || isNaN(amount) || amount <= 0 || !description) {
+            showToast('Please fill all fields correctly');
+            return;
+          }
+
+          transactions.push({
+            id: generateId(),
+            date,
+            description,
+            category,
+            amount,
+            type,
+            payment_method
+          });
+
+          selectedMonth = date.slice(0, 7);
+          saveState();
+          renderAll();
+
+          e.target.reset();
+          document.getElementById('autoSuggestHint').style.display = 'none';
+          addCard.style.display = 'none';
+          showToast('Transaction added!');
+        });
+
+        // Search & category filter
+        document.getElementById('txSearch').addEventListener('input', renderTransactions);
+        document.getElementById('txCategoryFilter').addEventListener('change', renderTransactions);
+
+        // Copy AI Summary (uses execCommand for universal iFrame compatibility)
+        document.getElementById('btnCopySummary').addEventListener('click', () => {
+          const box = document.getElementById('aiSummaryText');
+          box.select();
+          box.setSelectionRange(0, 99999);
+          let copied = false;
+          try {
+            copied = document.execCommand('copy');
+          } catch (err) {
+            copied = false;
+          }
+          if (copied) {
+            showToast('Copied to clipboard!');
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(box.value)
+              .then(() => showToast('Copied to clipboard!'))
+              .catch(() => showToast('Select text and press Ctrl+C / Copy'));
+          } else {
+            showToast('Select text and press Ctrl+C / Copy');
+          }
+        });
+      }
+
+      /* =========================================
+         10. INITIALIZE
+         ========================================= */
+      loadState();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
